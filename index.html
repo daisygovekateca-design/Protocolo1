@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protocolo - D & A (03.10.2026)</title>
+  <style>
+    :root {
+      --primary-color: #7b2cbf;
+      --bg-color: #f8f9fa;
+      --card-bg: #ffffff;
+      --text-color: #2b2b2b;
+      --border-color: #e0e0e0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    header h1 {
+      margin: 0;
+      color: var(--primary-color);
+      font-size: 1.8rem;
+    }
+
+    header p {
+      color: #666;
+      font-size: 0.95rem;
+    }
+
+    /* Tela de Bloqueio por PIN */
+    #pinOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(123, 44, 191, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .pin-card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      max-width: 320px;
+      width: 90%;
+    }
+
+    .pin-card input {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.2rem;
+      text-align: center;
+      margin: 15px 0;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+
+    /* Form para Adicionar Convidado */
+    .add-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--border-color);
+    }
+
+    .add-card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      color: var(--primary-color);
+      font-size: 1.1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.5fr 1fr auto;
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-control {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary-color);
+    }
+
+    .btn-add {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .btn-clear {
+      padding: 12px 18px;
+      background: #e0e0e0;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      background-color: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .mesa-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border-left: 5px solid var(--primary-color);
+    }
+
+    .mesa-header {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: var(--primary-color);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .convidado-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 10px;
+    }
+
+    .convidado-item:last-child {
+      border-bottom: none;
+    }
+
+    .convidado-info {
+      flex: 1;
+    }
+
+    .convidado-info strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .convidado-info span {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-mesa {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      font-size: 0.85rem;
+      outline: none;
+      background-color: #fff;
+    }
+
+    .status-btn {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: none;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .status-btn.pendente {
+      background-color: #ffe3e3;
+      color: #c92a2a;
+    }
+
+    .status-btn.acomodado {
+      background-color: #d3f9d8;
+      color: #2b8a3e;
+    }
+
+    .no-results {
+      text-align: center;
+      color: #777;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Tela de Bloqueio por PIN -->
+<div id="pinOverlay">
+  <div class="pin-card">
+    <h2 style="color: var(--primary-color); margin-top:0;">Acesso Restrito</h2>
+    <p style="font-size: 0.9rem; color: #555;">Digite o PIN do protocolo para continuar:</p>
+    <form onsubmit="validarPIN(event)">
+      <input type="password" id="pinInput" placeholder="••••" maxlength="6" autofocus required>
+      <button type="submit" class="btn-add" style="width: 100%;">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <h1>D & A — Controlo do Protocolo</h1>
+    <p>Assento de Convidados (03.10.2026)</p>
+  </header>
+
+  <!-- Form de Adicionar Convidado -->
+  <div class="add-card">
+    <h3>+ Adicionar Convidado</h3>
+    <form id="addForm" onsubmit="adicionarConvidado(event)" class="form-grid">
+      <input type="text" id="novoNome" class="form-control" placeholder="Nome do Convidado" required>
+      <input type="text" id="novosAcompanhantes" class="form-control" placeholder="Acompanhantes (ex: +1)">
+      <input type="text" id="novaMesa" class="form-control" placeholder="Mesa (ex: Mesa 1)" required>
+      <button type="submit" class="btn-add">Adicionar</button>
+    </form>
+  </div>
+
+  <!-- Campo de Pesquisa -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Pesquisar convidado ou mesa..." oninput="filtrarDados()">
+    <button class="btn-clear" onclick="limparPesquisa()">Limpar</button>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filter-tabs">
+    <button class="tab-btn active" id="btnTodas" onclick="alternarVisao('todas')">Todas as Mesas</button>
+    <button class="tab-btn" id="btnAcomodados" onclick="alternarVisao('acomodados')">Acomodados</button>
+    <button class="tab-btn" id="btnPendentes" onclick="alternarVisao('pendentes')">Pendentes</button>
+  </div>
+
+  <!-- Lista -->
+  <div id="listaConteudo"></div>
+</div>
+
+<!-- SDK do Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<!-- Ficheiro externo de apoio (opcional) -->
+<script src="convidados.js"></script>
+
+<script>
+  // PIN de Acesso (Padrão: 0009)
+  const PIN_CORRETO = "0009"; 
+
+ function validarPIN() {
+  const input = document.getElementById('pinInput').value.trim();
+  const pinCorreto = "0310"; 
+
+  if (input === pinCorreto) {
+    sessionStorage.setItem('protocolo_autenticado', 'true');
+    document.getElementById('pinOverlay').style.display = 'none';
+  } else {
+    alert('PIN incorreto! Tente novamente.');
+    document.getElementById('pinInput').value = '';
+  }
+}
+
+  if (sessionStorage.getItem('protocolo_autenticado') === 'true') {
+    document.getElementById('pinOverlay').style.display = 'none';
+  }
+
+  // Configuração do Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyDcCslR0EgE9COvwQdwhBSPK5if1j_eHwo",
+    authDomain: "protocolo-da-d21f8.firebaseapp.com",
+    databaseURL: "https://protocolo-da-d21f8-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "protocolo-da-d21f8",
+    storageBucket: "protocolo-da-d21f8.firebasestorage.app",
+    messagingSenderId: "144779684676",
+    appId: "1:144779684676:web:64f2cfd7bb549c5becc511",
+    measurementId: "G-5SSMF9F6X7"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const dbRef = db.ref('dadosMesas');
+
+  let visaoAtual = 'todas';
+  let dadosMesas = [];
+
+  // Ouvinte em tempo real no Firebase
+  dbRef.on('value', (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      dadosMesas = data;
+    } else if (typeof dadosMesasIniciais !== 'undefined') {
+      dadosMesas = dadosMesasIniciais;
+      salvarNoFirebase();
+    }
+    filtrarDados();
+  });
+
+  function salvarNoFirebase() {
+    dbRef.set(dadosMesas);
+  }
+
+  function obterTodasMesas() {
+    return dadosMesas.map(m => m.mesa);
+  }
+
+  function renderizar(filtroTexto = '') {
+    const container = document.getElementById('listaConteudo');
+    container.innerHTML = '';
+    let encontrouResultados = false;
+    const listaMesas = obterTodasMesas();
+
+    dadosMesas.forEach(grupoMesa => {
+      const correspondeMesa = grupoMesa.mesa.toLowerCase().includes(filtroTexto.toLowerCase());
+      
+      const convidadosFiltrados = grupoMesa.convidados.filter(c => {
+        const correspondeNome = c.nome.toLowerCase().includes(filtroTexto.toLowerCase());
+        const correspondeStatus = 
+          visaoAtual === 'todas' || 
+          (visaoAtual === 'acomodados' && c.acomodado) || 
+          (visaoAtual === 'pendentes' && !c.acomodado);
+
+        return (correspondeNome || correspondeMesa) && correspondeStatus;
+      });
+
+      if (convidadosFiltrados.length > 0) {
+        encontrouResultados = true;
+        
+        const mesaCard = document.createElement('div');
+        mesaCard.className = 'mesa-card';
+
+        let html = `
+          <div class="mesa-header">
+            <span>${grupoMesa.mesa}</span>
+            <span style="font-size: 0.9rem; font-weight: normal; color: #555;">
+              ${grupoMesa.convidados.filter(c => c.acomodado).length}/${grupoMesa.convidados.length} acomodados
+            </span>
+          </div>
+        `;
+
+        convidadosFiltrados.forEach(c => {
+          let opcoesMesa = listaMesas.map(m => 
+            `<option value="${m}" ${m === grupoMesa.mesa ? 'selected' : ''}>${m}</option>`
+          ).join('');
+
+          html += `
+            <div class="convidado-item">
+              <div class="convidado-info">
+                <strong>${c.nome}</strong>
+                <span>${c.acompanhantes || 'Sem acompanhantes'}</span>
+              </div>
+              <div class="actions-group">
+                <select class="select-mesa" onchange="mudarMesa(${c.id}, this.value)">
+                  ${opcoesMesa}
+                </select>
+                <button 
+                  class="status-btn ${c.acomodado ? 'acomodado' : 'pendente'}" 
+                  onclick="alternarStatus(${c.id})">
+                  ${c.acomodado ? '✓ Acomodado' : 'Aguardando'}
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        mesaCard.innerHTML = html;
+        container.appendChild(mesaCard);
+      }
+    });
+
+    if (!encontrouResultados) {
+      container.innerHTML = '<div class="no-results">Nenhum convidado ou mesa encontrada.</div>';
+    }
+  }
+
+  function adicionarConvidado(e) {
+    e.preventDefault();
+
+    const nome = document.getElementById('novoNome').value.trim();
+    const acompanhantes = document.getElementById('novosAcompanhantes').value.trim();
+    const nomeMesa = document.getElementById('novaMesa').value.trim();
+
+    if (!nome || !nomeMesa) return;
+
+    const novoConvidado = {
+      id: Date.now(),
+      nome: nome,
+      acompanhantes: acompanhantes,
+      acomodado: false
+    };
+
+    let grupoMesa = dadosMesas.find(m => m.mesa.toLowerCase() === nomeMesa.toLowerCase());
+
+    if (grupoMesa) {
+      grupoMesa.convidados.push(novoConvidado);
+    } else {
+      dadosMesas.push({
+        mesa: nomeMesa,
+        convidados: [novoConvidado]
+      });
+    }
+
+    document.getElementById('addForm').reset();
+    salvarNoFirebase();
+  }
+
+  function mudarMesa(idConvidado, novaMesaNome) {
+    let convidadoEncontrado = null;
+
+    dadosMesas.forEach(grupo => {
+      const index = grupo.convidados.findIndex(c => c.id === idConvidado);
+      if (index !== -1) {
+        convidadoEncontrado = grupo.convidados.splice(index, 1)[0];
+      }
+    });
+
+    if (convidadoEncontrado) {
+      let mesaDestino = dadosMesas.find(m => m.mesa === novaMesaNome);
+      
+      if (!mesaDestino) {
+        mesaDestino = { mesa: novaMesaNome, convidados: [] };
+        dadosMesas.push(mesaDestino);
+      }
+
+      mesaDestino.convidados.push(convidadoEncontrado);
+    }
+
+    salvarNoFirebase();
+  }
+
+  function alternarStatus(id) {
+    dadosMesas.forEach(m => {
+      const convidado = m.convidados.find(c => c.id === id);
+      if (convidado) {
+        convidado.acomodado = !convidado.acomodado;
+      }
+    });
+    salvarNoFirebase();
+  }
+
+  function filtrarDados() {
+    const texto = document.getElementById('searchInput').value;
+    renderizar(texto);
+  }
+
+  function limparPesquisa() {
+    document.getElementById('searchInput').value = '';
+    renderizar();
+  }
+
+  function alternarVisao(visao) {
+    visaoAtual = visao;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    
+    if (visao === 'todas') document.getElementById('btnTodas').classList.add('active');
+    if (visao === 'acomodados') document.getElementById('btnAcomodados').classList.add('active');
+    if (visao === 'pendentes') document.getElementById('btnPendentes').classList.add('active');
+
+    filtrarDados();
+  }
+</script>
+
+</body>
+</html>
